@@ -1,0 +1,45 @@
+Sample session (real run of scripts/claim_ledger.py; the same run
+is recorded in demo-run.md). A "done" claim without evidence is
+rejected, accepted once a real file is attached, and a deployment
+claim with only a URL is rejected for missing its status.
+
+$ python3 scripts/claim_ledger.py add --id C1 --type file --claim "Release notes written to notes.txt"
+added C1 [file] status=claimed: Release notes written to notes.txt
+next: attach checkable evidence, then verify. 'done' without evidence will be rejected.
+
+$ python3 scripts/claim_ledger.py done --id C1
+DONE REJECTED: C1 status=rejected: Release notes written to notes.txt
+a 'done' claim without passing checkable evidence is not accepted:
+  problem: claim type 'file' needs passing evidence of kind: file
+  problem: no evidence attached at all
+attach evidence that meets the minimum for this claim type, then run done again
+(exit code 1)
+
+$ python3 scripts/claim_ledger.py attach --id C1 --kind file --value notes.txt
+attached file evidence to C1: notes.txt
+C1 status=evidence-attached (not verified yet; run verify)
+
+$ python3 scripts/claim_ledger.py done --id C1
+DONE accepted: C1 status=verified: Release notes written to notes.txt
+  evidence: file exists: notes.txt (20 bytes)
+(exit code 0)
+
+$ python3 scripts/claim_ledger.py add --id D1 --type deployment --claim "Site deployed"
+$ python3 scripts/claim_ledger.py attach --id D1 --kind url --value https://example.com
+$ python3 scripts/claim_ledger.py done --id D1
+DONE REJECTED: D1 status=rejected: Site deployed
+a 'done' claim without passing checkable evidence is not accepted:
+  problem: claim type 'deployment' needs passing evidence of kind: status
+  [ok ] url: URL shape ok: https://example.com (shape only; offline check cannot confirm the link is live)
+attach evidence that meets the minimum for this claim type, then run done again
+(exit code 1)
+
+$ python3 scripts/claim_ledger.py report
+ID | TYPE       | STATUS   | EVIDENCE | CLAIM
+---+------------+----------+----------+------
+C1 | file       | verified | 1 (file) | Release notes written to notes.txt
+T1 | test       | verified | 1 (test) | Test suite passes
+D1 | deployment | rejected | 1 (url)  | Site deployed
+
+totals: claimed=0, in-progress=0, evidence-attached=0, verified=2, rejected=1
+not verified (do not report as done): D1
